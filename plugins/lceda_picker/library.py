@@ -227,7 +227,7 @@ class LocalLibrary:
                 pass
         return p.as_posix()
 
-    def import_part(self, code, want_3d=True):
+    def import_part(self, code, want_3d=True, register=True):
         self.dir.mkdir(parents=True, exist_ok=True)
         self.pretty_dir.mkdir(exist_ok=True)
 
@@ -241,7 +241,7 @@ class LocalLibrary:
         (self.pretty_dir / (c.footprint_name + ".kicad_mod")).write_text(c.footprint_text, encoding="utf-8")
         fp_ref = "%s:%s" % (self.nickname, c.footprint_name)
         status = merge_symbol(self.sym_path, c.symbol_name, c.symbol_block(fp_ref))
-        tables = self.register_tables()
+        tables = self.register_tables() if register else False
         return {
             "code": c.info["code"], "symbol": "%s:%s" % (self.nickname, c.symbol_name), "footprint": fp_ref,
             "model": c.step_name, "status": status, "notes": c.notes, "tables_changed": tables,

@@ -89,6 +89,30 @@
 （默认 `文档\KiCad\LCEDA\LCEDA.kicad_sym / LCEDA.pretty / LCEDA.3dshapes`），
 并注册到 KiCad 全局库表 `LCEDA`。第一次注册后需要重启 KiCad，之后新导入的器件会自动出现。
 
+### 命令行（脚本 / AI agent）
+
+不需要启动本地服务，也不需要 KiCad 在运行；`--json` 时 stdout 只有一个 JSON 对象
+（成功 `{"ok": true, ...}`，失败 `{"ok": false, "error": "..."}`），退出码 0 成功 / 1 失败 / 2 参数错误。
+
+```bash
+# 在 plugins 目录下，或直接运行 plugins/lceda_picker/run_cli.py（不依赖 PYTHONPATH）
+python -m lceda_picker search 100nF 0603 --in-stock --sort price_asc --json   # 搜索：价格、库存、has_device
+python -m lceda_picker search --catalog 313 --facets --json                   # 按目录浏览，并返回可用筛选列
+python -m lceda_picker search 电阻 --filter queryProductStandard=0402 --json  # 服务端筛选（key/value 取自 --facets）
+python -m lceda_picker catalog --search 电容 --json                           # 查目录 id
+python -m lceda_picker info C14663 --pins --json                              # 符号/封装摘要与引脚表，不写文件
+python -m lceda_picker preview C14663 --out ./preview                         # 符号/封装 SVG
+python -m lceda_picker import C14663 C2040 --project D:/myboard --json        # 导入到工程并注册工程库表
+python -m lceda_picker import C14663 --json                                   # 导入到全局库（配置里的 library_dir）
+python -m lceda_picker config --set library_dir=D:/lib --set nickname=LCEDA
+```
+
+- `import --project DIR`：库写到 `DIR/LCEDA`（`LCEDA.kicad_sym / .pretty / .3dshapes`），并在 `DIR/sym-lib-table`、
+  `DIR/fp-lib-table` 注册，路径用 `${KIPRJMOD}`，工程可整体搬走。不加 `--project` 则写入全局库并注册到 KiCad 全局库表。
+- `--no-register` 只写库文件；`--no-3d` 不下载 3D。同一个 C 编号重复导入会替换原符号。
+- 导入多个器件时单个失败不影响其余；结果里每项有 `ok` / `error` / `notes`（如“3D 模型偏离焊盘”），agent 应检查 `notes`。
+- 搜索结果的 `has_device` 为 false 的器件没有立创EDA模型，不能导入。
+
 ## 文件结构
 
 ```
@@ -96,6 +120,7 @@ plugins/lceda_picker/
   __init__.py        PCB 编辑器 Action 插件注册
   action_plugin.py   PCB 编辑器入口（放置到 PCB）
   server.py          本地 HTTP 服务：KiCad 远程数据源元数据、网页、API
+  cli.py / run_cli.py 命令行接口（search/catalog/info/preview/import/config/status）
   watcher.py         联动启动：监视 KiCad 进程，自动启停服务
   api.py             立创商城搜索 / EasyEDA 器件数据 / STEP 下载
   easyeda.py         EasyEDA dataStr 图元解析
