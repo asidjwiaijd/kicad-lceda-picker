@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>立创EDA 器件选择</title>
+<script>
+  // 在首次绘制前应用主题：用户手动选择 > KiCad 主题（服务端写入 data-kicad-theme）> 系统设置
+  (function () {
+    var root = document.documentElement, mode = "auto";
+    try { mode = localStorage.getItem("lceda.theme") || "auto"; } catch (e) {}
+    var t = mode === "light" || mode === "dark" ? mode : root.getAttribute("data-kicad-theme");
+    if (t === "light" || t === "dark") root.setAttribute("data-theme", t); else root.removeAttribute("data-theme");
+  })();
+</script>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="btnCats" class="btn icon" title="显示/隐藏目录">☰</button>
+  <div class="tabs"><span class="tab active">立创商城</span></div>
+  <form id="searchForm" class="search">
+    <input id="kw" type="search" placeholder="搜索型号 / C编号 / 参数，至少2个字符" autocomplete="off" autofocus>
+    <button type="submit" class="btn primary" title="搜索">搜索</button>
+  </form>
+  <span id="conn" class="conn" title="连接状态">浏览器模式</span>
+  <button id="btnTheme" class="btn icon" title="主题">◐</button>
+  <button id="btnSettings" class="btn icon" title="设置">⚙</button>
+</header>
+
+<div class="body">
+  <nav id="cats" class="cats">
+    <div class="catf"><input id="catFilter" type="search" placeholder="过滤目录" autocomplete="off"></div>
+    <div id="catTree" class="cattree"><div class="muted pad"><span class="spin"></span> 加载目录…</div></div>
+  </nav>
+
+  <div class="content">
+    <section id="facetBox" class="facetbox" hidden>
+      <div class="ctxbar">
+        <div id="ctx" class="ctx"></div>
+        <button id="btnFacets" class="btn small" title="展开/收起筛选列">筛选 ▴</button>
+      </div>
+      <div id="facetWrap">
+        <div id="facets" class="facets"></div>
+        <div class="fbar">
+          <div id="chips" class="chips"></div>
+          <button id="fClear" class="btn small">清除筛选</button>
+          <button id="fApply" class="btn small orange" disabled>应用筛选</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="sortbar" class="sortbar" hidden>
+      <div class="sorts">
+        <button class="sbtn" data-s="price" title="按价格排序">价格<i></i></button>
+        <button class="sbtn" data-s="stock" title="按库存排序">库存<i></i></button>
+        <button class="sbtn" data-s="sales" title="按销量排序">销量<i></i></button>
+      </div>
+      <form id="priceForm" class="prange" title="单价区间（元）">
+        <input id="pMin" type="number" min="0" step="any" placeholder="¥">
+        <span>-</span>
+        <input id="pMax" type="number" min="0" step="any" placeholder="¥">
+        <button class="btn small" type="submit">确定</button>
+      </form>
+      <label class="chk" title="现货库存，最快4小时发货"><input type="checkbox" id="fStock"> 现货</label>
+      <label class="chk"><input type="checkbox" id="fDisc"> 折扣</label>
+      <span class="count">筛选结果: <b id="count">0</b></span>
+    </section>
+
+    <main id="main">
+      <div id="results" class="results">
+        <div class="empty">
+          <p>在左侧选择目录浏览，或输入关键字搜索立创商城器件，例如 <code>100nF 0603</code>、<code>STM32F103C8T6</code>、<code>C8734</code>。</p>
+          <p class="muted">品牌、封装、参数等筛选和排序都由立创服务器处理；点击“放置”即可把符号、封装、3D 模型一起导入 KiCad。</p>
+        </div>
+      </div>
+      <aside id="detail" class="detail" hidden>
+        <div id="dSplit" class="dsplit" title="拖动调整预览宽度，双击恢复默认"></div>
+        <div class="dhead">
+          <b id="dTitle"></b>
+          <button class="btn icon" id="dClose" title="关闭预览">✕</button>
+        </div>
+        <div class="dtabs">
+          <button class="dtab active" data-v="sym">符号</button>
+          <button class="dtab" data-v="fp">封装</button>
+          <span class="dzoom">
+            <button class="btn small" id="zOut" title="缩小">－</button>
+            <span id="zPct" class="zpct" title="滚轮缩放，拖动平移，双击适应窗口">100%</span>
+            <button class="btn small" id="zIn" title="放大">＋</button>
+            <button class="btn small" id="zFit" title="适应窗口">⤢</button>
+          </span>
+        </div>
+        <div id="dPages" class="dpages" hidden></div>
+        <div id="dView" class="dview" title="滚轮缩放，拖动平移，双击适应窗口"></div>
+        <div id="dHSplit" class="dhsplit" title="拖动调整预览高度，双击恢复默认"></div>
+        <div id="dInfo" class="dinfo"></div>
+      </aside>
+    </main>
+
+    <footer class="pager" id="pager" hidden>
+      <button class="btn" id="pPrev">‹</button>
+      <input id="pPage" type="number" min="1" value="1">
+      <button class="btn" id="pNext">›</button>
+      <span id="pTotal" class="muted"></span>
+      <select id="pSize"><option>10</option><option selected>20</option><option>50</option><option>100</option></select>
+    </footer>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<dialog id="settings">
+  <form method="dialog" class="sform">
+    <h3>设置</h3>
+    <fieldset>
+      <legend>KiCad 10 原理图“远程符号”面板（点击“放置”时使用）</legend>
+      <p class="muted small">库保存位置与名称前缀由 KiCad 决定：原理图编辑器 → 远程符号面板 → ⚙。<br>
+        当前：<code id="sRemote"></code></p>
+    </fieldset>
+    <fieldset>
+      <legend>本地库（浏览器 / PCB 编辑器“导入到库”时使用）</legend>
+      <label>库目录 <input id="sDir" type="text"></label>
+      <label>库名 <input id="sNick" type="text"></label>
+      <label>KiCad 配置版本 <select id="sVer"></select></label>
+      <label class="chk"><input id="s3d" type="checkbox"> 下载 3D 模型 (STEP)</label>
+    </fieldset>
+    <p class="muted small">器件数据来自 嘉立创EDA/EasyEDA 官方库 (<a href="https://lceda.cn/" data-external>lceda.cn</a> /
+      <a href="https://easyeda.com" data-external>easyeda.com</a>)，版权归嘉立创EDA所有。</p>
+    <div class="sbtns">
+      <button value="cancel" class="btn">取消</button>
+      <button value="ok" id="sSave" class="btn primary">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
