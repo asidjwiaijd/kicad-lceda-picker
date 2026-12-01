@@ -157,3 +157,8 @@ install.py           安装脚本
 器件数据（参数、原理图符号、PCB 封装、3D 模型）来自 **嘉立创EDA/EasyEDA 官方库**
 （<https://lceda.cn/>，<https://easyeda.com>），版权归嘉立创EDA所有；导出的符号与封装中保留了来源信息
 （符号 `Source` 属性、封装 descr）。请遵守其使用条款。
+
+## 许可证
+
+本项目以 **GNU GPL v3.0** 发布，见 [LICENSE](LICENSE)。
+器件数据的版权仍归嘉立创EDA 所有（见上节）。
